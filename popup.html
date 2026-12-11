@@ -176,6 +176,30 @@
     </form>
   </dialog>
 
+  <dialog id="level-dialog" aria-labelledby="level-dialog-title">
+    <form method="dialog">
+      <div class="confirm-head">
+        <span class="dialog-badge" aria-hidden="true">↔</span>
+        <h2 id="level-dialog-title">Doplnit cenovou hladinu</h2>
+      </div>
+      <p id="level-dialog-note" class="muted small-note"></p>
+      <div class="controls-row">
+        <label>
+          Částka v CZK
+          <input id="level-sug-czk" type="number" step="any" min="0" required>
+        </label>
+        <label>
+          Částka v EUR
+          <input id="level-sug-eur" type="number" step="any" min="0" required>
+        </label>
+      </div>
+      <div class="confirm-actions">
+        <button type="submit" value="cancel">Zrušit</button>
+        <button type="submit" id="level-sug-save" value="accept" class="primary">Uložit hladinu</button>
+      </div>
+    </form>
+  </dialog>
+
   <footer>Lokální zpracování · Bez externích přenosů</footer>
 
   <script src="core.js"></script>

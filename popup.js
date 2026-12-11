@@ -235,6 +235,13 @@ function renderDiffList() {
       btn.title = canAct ? 'Otevřít potvrzení smazání v Shoptetu' : 'Pro akci načti oba e-shopy znovu (data nesmí být z importu ani starší než 30 min).';
       btn.onclick = () => run(() => action('remove', item), 'Otevírám potvrzení odstranění…');
       el.append(btn);
+    } else if (item.kind === 'Nejasné' && r.unknownAmount != null && r.unknownFrom) {
+      const sug = C.suggestLevel(r.unknownAmount, r.unknownFrom, levels);
+      const btn = text('button', `Doplnit hladinu (~${r.unknownFrom === 'CZK' ? `${sug.eur} €` : `${sug.czk} Kč`})`);
+      btn.type = 'button';
+      btn.title = 'Navrhne přiměřenou hladinu podle ostatních pravidel a po potvrzení ji uloží do Nastavení.';
+      btn.onclick = () => run(() => promptAndSaveLevel(sug), '');
+      el.append(btn);
     }
 
     diffEl.append(el);
@@ -593,6 +600,40 @@ async function liveTarget(side) {
     throw Error('Cílový seznam se změnil nebo data nejsou aktuální. Načti znovu.');
   }
   return { id, live };
+}
+
+function promptAndSaveLevel(sug) {
+  const d = $('level-dialog');
+  if (d.open) d.close('cancel');
+  $('level-dialog-note').textContent =
+    `Návrh vychází z poměru ostatních hladin (~${sug.ratio.toFixed(2)} Kč / €). Před uložením můžeš hodnotu upravit.`;
+  $('level-sug-czk').value = String(sug.czk);
+  $('level-sug-eur').value = String(sug.eur);
+  d.returnValue = 'cancel';
+  return new Promise((resolve, reject) => {
+    d.addEventListener('close', async () => {
+      if (d.returnValue !== 'accept') {
+        resolve();
+        return;
+      }
+      try {
+        const czkVal = Number($('level-sug-czk').value);
+        const eurVal = Number($('level-sug-eur').value);
+        if (Object.hasOwn(levels, czkVal)) {
+          throw Error(`Hladina pro ${czkVal} Kč už existuje.`);
+        }
+        levels = C.validateLevels({ ...levels, [czkVal]: eurVal });
+        renderLevelsEditor();
+        await save();
+        msg(`Cenová hladina ${czkVal} Kč ↔ ${eurVal} € uložena.`, 'ok');
+        resolve();
+      } catch (err) {
+        reject(err);
+      }
+    }, { once: true });
+    d.showModal();
+    $('level-sug-save').focus();
+  });
 }
 
 function confirmOperation({ title, detail, facts = [], note = '', accept = 'Pokračovat', danger = false }) {

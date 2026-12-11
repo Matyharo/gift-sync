@@ -88,6 +88,8 @@
       .filter(r => r.amount === null)
       .map(({ _sourceDup, ...r }) => ({
         ...r,
+        unknownAmount: r.originalAmount,
+        unknownFrom: from,
         reason: `Pro ${r.originalAmount} ${from} není nastavena převodní cenová hladina.`
       }));
 
@@ -223,6 +225,24 @@
     };
   }
 
+  function suggestLevel(amount, fromCurrency, l = levels) {
+    const valid = validateLevels(l);
+    const ratios = Object.entries(valid)
+      .map(([c, e]) => [+c, e])
+      .filter(([c, e]) => c > 0 && e > 0)
+      .map(([c, e]) => c / e)
+      .sort((a, b) => a - b);
+    const mid = ratios.length ? ratios[Math.floor(ratios.length / 2)] : 24;
+    if (fromCurrency === 'CZK') {
+      let eur = Math.round(amount / mid / 5) * 5;
+      if (amount > 0 && eur <= 0) eur = Math.max(1, Math.round(amount / mid));
+      return { czk: amount, eur, ratio: mid };
+    }
+    let czk = Math.round((amount * mid) / 100) * 100;
+    if (amount > 0 && czk <= 0) czk = Math.max(1, Math.round(amount * mid));
+    return { czk, eur: amount, ratio: mid };
+  }
+
   root.GiftCore = {
     levels,
     key,
@@ -230,7 +250,8 @@
     signature,
     plan,
     validateLevels,
-    validateSnapshot
+    validateSnapshot,
+    suggestLevel
   };
 
   if (typeof module !== 'undefined') {

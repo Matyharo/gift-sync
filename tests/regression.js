@@ -31,7 +31,17 @@ assert.equal(r.missing[0].code, 'NEW');
 r = C.plan([...base, row('NEW', 3333, 'CZK', 3)], base, 'CZK', 'EUR');
 assert.equal(r.same, false);
 assert.equal(r.unknown.length, 1);
+assert.equal(r.unknown[0].unknownAmount, 3333);
+assert.equal(r.unknown[0].unknownFrom, 'CZK');
 assert.match(r.ambiguous[0].reason, /3333/);
+
+// Suggest reasonable level from median ratio of existing levels without auto-converting plan()
+const sugEur = C.suggestLevel(25000, 'CZK');
+assert.equal(sugEur.czk, 25000);
+assert.equal(sugEur.eur, 1040);
+const sugCzk = C.suggestLevel(1000, 'EUR');
+assert.equal(sugCzk.eur, 1000);
+assert.equal(sugCzk.czk, 24000);
 
 r = C.plan([...base, { ...row('NEW', null, 'CZK', 3), reason: 'Neznámá cena', rawPrice: '???' }], base, 'CZK', 'EUR');
 assert.equal(r.same, false);
