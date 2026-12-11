@@ -130,7 +130,7 @@ main {
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
-  padding: 14px 16px;
+  padding: 14px 16px 56px;
   scrollbar-width: thin;
   scrollbar-color: #b7c8d6 transparent;
 }

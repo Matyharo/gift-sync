@@ -17,6 +17,7 @@ let kindFilter = null;
 let activeTabInfo = null;
 let busy = false;
 let ready = false;
+let msgTimer = null;
 
 const normalizeHost = h => String(h || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
 
@@ -30,6 +31,7 @@ const text = (tag, value, cls) => {
 const fmt = r => r ? `${r.amount ?? '?'} ${r.currency ?? ''} · ${r.vat ? 's DPH' : 'bez DPH'}`.trim() : '-';
 
 const msg = (s, tone = 'info') => {
+  clearTimeout(msgTimer);
   const wrap = $('message-wrap');
   const el = $('message');
   el.textContent = s || '';
@@ -43,10 +45,16 @@ const msg = (s, tone = 'info') => {
     wrap.className = 'error';
   } else if (tone === 'ok') {
     wrap.className = 'ok';
+    msgTimer = setTimeout(() => {
+      if (wrap.className === 'ok') msg('');
+    }, 5000);
   } else if (tone === 'loading') {
     wrap.className = 'loading';
   } else {
     wrap.className = '';
+    msgTimer = setTimeout(() => {
+      if (wrap.className === '') msg('');
+    }, 5000);
   }
 };
 
@@ -475,10 +483,12 @@ function render() {
 
     renderDiffList();
 
+    $('order-preview-details').hidden = !report.same;
     if (report.same) {
       table($('orderlist'), ['Pozice', 'Kód', 'Hodnota'], report.desired.map((r, i) => [i + 1, r.code, fmt(r)]));
     }
   } else {
+    $('order-preview-details').hidden = true;
     badge.hidden = true;
   }
 
@@ -943,6 +953,13 @@ function loadSafeState(raw) {
   return out;
 }
 
+function loadSafeHistory(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(h => h && typeof h === 'object' && typeof h.label === 'string' && typeof h.time === 'string')
+    .slice(-15);
+}
+
 Promise.all([
   chrome.storage.local.get(['giftSyncV2', 'giftSyncV1']),
   detectActiveTab()
@@ -951,7 +968,7 @@ Promise.all([
   if (v && typeof v === 'object') {
     state = loadSafeState(v.state);
     shops = loadSafeShops(v.shops);
-    history = Array.isArray(v.history) ? v.history.slice(-15) : [];
+    history = loadSafeHistory(v.history);
     try {
       levels = C.validateLevels(v.levels || C.levels);
     } catch {
