@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Gift Sync pro Shoptet",
+  "version": "2.0.2",
+  "description": "Kontrola, plánování a bezpečná synchronizace dárků k objednávce mezi CZK, EUR a slovenským e-shopem.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
