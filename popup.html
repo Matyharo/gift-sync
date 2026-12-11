@@ -16,33 +16,49 @@
     <span class="version" id="app-version">2.0.2</span>
   </header>
 
-  <nav aria-label="Sekce">
-    <button type="button" data-view="overview" aria-selected="true">Přehled</button>
-    <button type="button" data-view="sync" aria-selected="false">Synchronizace <span id="sync-badge" class="nav-badge" hidden></span></button>
-    <button type="button" data-view="history" aria-selected="false">Historie</button>
-    <button type="button" data-view="settings" aria-selected="false">Nastavení</button>
+  <nav role="tablist" aria-label="Sekce">
+    <button type="button" role="tab" data-view="overview" aria-controls="overview" aria-selected="true">Přehled</button>
+    <button type="button" role="tab" data-view="sync" aria-controls="sync" aria-selected="false">Synchronizace <span id="sync-badge" class="nav-badge" hidden></span></button>
+    <button type="button" role="tab" data-view="history" aria-controls="history" aria-selected="false">Historie</button>
+    <button type="button" role="tab" data-view="settings" aria-controls="settings" aria-selected="false">Nastavení</button>
   </nav>
 
   <main>
-    <div id="message" role="status" aria-live="polite"></div>
+    <div id="message-wrap" hidden>
+      <div id="message" role="status" aria-live="polite"></div>
+      <button type="button" id="message-close" class="icon-btn" aria-label="Zavřít hlášení">×</button>
+    </div>
 
-    <section id="overview">
+    <section id="overview" role="tabpanel">
       <div class="sectionhead">
         <h2>Přehled e-shopů</h2>
-        <p>Načti oba seznamy v administraci (500 položek, pořadí vzestupně).</p>
+        <p>Načti oba seznamy v administraci (500 položek, pořadí vzestupně). Načtení nic nemění.</p>
       </div>
+
+      <div id="active-tab-bar" class="active-tab-bar" hidden></div>
       <div id="shops"></div>
-      <button type="button" id="scan" class="primary wide">Načíst otevřený e-shop</button>
+
+      <div id="scan-actions" class="btn-row">
+        <button type="button" id="scan" class="primary wide">Načíst otevřený e-shop (pouze čtení)</button>
+        <button type="button" id="scan-cz" class="primary" hidden>Načíst jako CZ e-shop</button>
+        <button type="button" id="scan-sk" class="primary" hidden>Načíst jako SK e-shop</button>
+      </div>
+
       <div id="summary"></div>
     </section>
 
-    <section id="sync" hidden>
-      <h2>Synchronizace</h2>
+    <section id="sync" role="tabpanel" hidden>
+      <div class="sectionhead">
+        <h2>Synchronizace</h2>
+        <p id="sync-target-hint" class="muted"></p>
+      </div>
+
       <div class="controls-row">
         <label>
           Směr synchronizace
           <select id="direction">
             <option value="sk">CZ EUR → SK EUR</option>
+            <option value="sk2cz">SK EUR → CZ EUR</option>
             <option value="eur">CZ CZK → CZ EUR</option>
             <option value="czk">CZ EUR → CZ CZK</option>
           </select>
@@ -53,13 +69,15 @@
         </label>
       </div>
 
-      <div id="stats" class="stats"></div>
+      <div id="stats" class="stats" aria-label="Souhrn rozdílů"></div>
       <p id="status" class="muted"></p>
-      <div id="diff"></div>
 
       <div class="card selection-card">
-        <h3>Vybraná změna</h3>
-        <p id="selection" class="selection-text">Vyber položku v seznamu rozdílů.</p>
+        <div class="card-head">
+          <h3>Vybraná změna</h3>
+          <span class="badge info">Úprava v administraci</span>
+        </div>
+        <p id="selection" class="selection-text">Vyber položku v seznamu rozdílů níže.</p>
         <p id="selection-hint" class="muted small-note" hidden></p>
         <div class="btn-row">
           <button type="button" id="add" class="primary" disabled>Předvyplnit nový dárek</button>
@@ -67,6 +85,8 @@
         </div>
         <p class="muted small-note">Produkt vyber z našeptávače a změnu potvrď v Shoptetu. Při opravě částky nejprve vytvoř správný dárek, ověř jej a teprve poté odstraň původní.</p>
       </div>
+
+      <div id="diff"></div>
 
       <div id="orderbox" class="card">
         <div class="card-head">
@@ -78,11 +98,11 @@
           <summary>Náhled cílového pořadí</summary>
           <div id="orderlist" class="scroll"></div>
         </details>
-        <button type="button" id="order" class="primary wide">Připravit pořadí</button>
+        <button type="button" id="order" class="primary wide">Připravit pořadí v administraci</button>
       </div>
     </section>
 
-    <section id="history" hidden>
+    <section id="history" role="tabpanel" hidden>
       <div class="sectionhead">
         <h2>Historie a zálohy</h2>
         <p>Záznamy jsou lokální. Připravená operace není důkazem uložení.</p>
@@ -94,30 +114,59 @@
           <button type="button" id="backup">Export aktuálních dat (JSON)</button>
           <button type="button" id="restore">Připravit obnovu posledního pořadí</button>
           <label class="file">
-            <span>Import zálohy pro porovnání</span>
+            <span>Import zálohy pro porovnání (pouze čtení)</span>
             <input id="import" type="file" accept=".json,application/json">
           </label>
         </div>
-        <p class="muted small-note">Importovaná data jsou pouze pro čtení. Obnova používá živá data a vyžaduje potvrzení.</p>
+        <p class="muted small-note">Importovaná data jsou pouze pro čtení a nenahradí živá data bez potvrzení. Obnova používá živá data a vyžaduje potvrzení.</p>
       </div>
     </section>
 
-    <section id="settings" hidden>
+    <section id="settings" role="tabpanel" hidden>
       <div class="sectionhead">
-        <h2>Cenové hladiny</h2>
-        <p>Pevná pravidla, nikoli kurz. Každá částka musí mít jednoznačný protějšek.</p>
+        <h2>Nastavení</h2>
+        <p>Pevné cenové hladiny (nikoli kurz) a přiřazení domén Shoptet e-shopů.</p>
       </div>
-      <label>
-        Pravidla CZK : EUR (JSON)
-        <textarea id="levels" rows="9" spellcheck="false"></textarea>
-      </label>
-      <div class="btn-row">
-        <button type="button" id="savelevels" class="primary">Uložit hladiny</button>
-        <button type="button" id="resetlevels">Výchozí hodnoty</button>
+
+      <div class="card">
+        <h3>Cenové hladiny CZK ↔ EUR</h3>
+        <p class="muted small-note">Každá částka musí být nezáporná a mít jednoznačný protějšek.</p>
+        <div id="levels-table" class="levels-table"></div>
+        <div class="btn-row">
+          <button type="button" id="addlevel">+ Přidat hladinu</button>
+          <button type="button" id="savelevels" class="primary">Uložit hladiny</button>
+          <button type="button" id="resetlevels">Výchozí hodnoty</button>
+        </div>
+        <details class="json-details">
+          <summary>Pokročilá editace (JSON)</summary>
+          <textarea id="levels" rows="7" spellcheck="false" aria-label="Cenové hladiny ve formátu JSON"></textarea>
+          <div class="btn-row">
+            <button type="button" id="savelevels-json">Uložit z JSONu</button>
+          </div>
+        </details>
       </div>
+
+      <div class="card">
+        <h3>Přiřazené e-shopy</h3>
+        <p class="muted small-note">Zadej doménu administrace bez https:// (např. mojeshop.cz). Nový e-shop lze také přiřadit přímo na kartě Přehled.</p>
+        <div class="controls-row">
+          <label>
+            CZ e-shop (primární)
+            <input id="shop-cz-host" type="text" placeholder="depilujeme.cz" spellcheck="false">
+          </label>
+          <label>
+            SK e-shop (sekundární)
+            <input id="shop-sk-host" type="text" placeholder="kozmetickyobchod.sk" spellcheck="false">
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="saveshops" class="primary">Uložit domény</button>
+        </div>
+      </div>
+
       <div class="card">
         <h3>Soukromí a data</h3>
-        <p class="muted">Data zůstávají lokálně v prohlížeči. Rozšíření pracuje pouze v administraci Depilujeme.cz a Kozmetickyobchod.sk.</p>
+        <p class="muted">Veškerá data zůstávají lokálně v prohlížeči. Rozšíření neodesílá žádná data na externí servery a pracuje pouze v aktivní záložce administrace Shoptetu na vyžádání.</p>
         <button type="button" id="clear" class="danger">Vymazat lokální data</button>
       </div>
     </section>
