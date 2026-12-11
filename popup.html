@@ -48,9 +48,12 @@
     </section>
 
     <section id="sync" role="tabpanel" hidden>
-      <div class="sectionhead">
-        <h2>Synchronizace</h2>
-        <p id="sync-target-hint" class="muted"></p>
+      <div class="sectionhead sync-head">
+        <div>
+          <h2>Synchronizace</h2>
+          <p id="sync-target-hint" class="muted"></p>
+        </div>
+        <button type="button" id="sync-rescan" class="compact-btn" title="Znovu načíst aktuálně otevřený e-shop v Shoptetu">↻ Znovu načíst</button>
       </div>
 
       <div class="controls-row">
@@ -71,21 +74,6 @@
 
       <div id="stats" class="stats" aria-label="Souhrn rozdílů"></div>
       <p id="status" class="muted"></p>
-
-      <div class="card selection-card">
-        <div class="card-head">
-          <h3>Vybraná změna</h3>
-          <span class="badge info">Úprava v administraci</span>
-        </div>
-        <p id="selection" class="selection-text">Vyber položku v seznamu rozdílů níže.</p>
-        <p id="selection-hint" class="muted small-note" hidden></p>
-        <div class="btn-row">
-          <button type="button" id="add" class="primary" disabled>Předvyplnit nový dárek</button>
-          <button type="button" id="remove" class="danger" disabled>Otevřít potvrzení smazání</button>
-        </div>
-        <p class="muted small-note">Produkt vyber z našeptávače a změnu potvrď v Shoptetu. Při opravě částky nejprve vytvoř správný dárek, ověř jej a teprve poté odstraň původní.</p>
-      </div>
-
       <div id="diff"></div>
 
       <div id="orderbox" class="card">

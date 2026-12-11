@@ -423,7 +423,18 @@ async function testSingleCurrencyAddAndRemoveGuard() {
       return null;
     }
   };
-  class MockEvent { constructor(type) { this.type = type; } }
+  class MockEvent {
+    constructor(type, opts = {}) {
+      this.type = type;
+      this.keyCode = opts.keyCode ?? 0;
+      this.which = opts.which ?? 0;
+    }
+  }
+  const tokenEvents = [];
+  tokenInput.dispatchEvent = e => {
+    events.push('token:' + e.type);
+    tokenEvents.push(e);
+  };
   const ctx = {
     document,
     URL,
@@ -451,6 +462,10 @@ async function testSingleCurrencyAddAndRemoveGuard() {
   assert.equal(vatInput.checked, true);
   assert.equal(tokenInput.value, 'LE15039');
   assert.equal(tokenInput.focused, true);
+  assert.deepEqual(
+    tokenEvents.map(e => [e.type, e.keyCode]),
+    [['keydown', 57], ['input', 0], ['keyup', 57]]
+  );
 
   modalOpen = false;
   const rmRes = await ctx.giftAction('remove', {

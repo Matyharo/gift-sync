@@ -494,12 +494,31 @@ async function giftAction(mode, p) {
     }
     if (vat.checked !== r.vat) vat.click();
 
+    const lastChar = r.code.slice(-1);
+    const charCode = lastChar ? lastChar.toUpperCase().charCodeAt(0) : 0;
     input.focus();
     input.value = r.code;
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        key: lastChar,
+        keyCode: charCode,
+        which: charCode
+      })
+    );
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: r.code.slice(-1) }));
+    input.dispatchEvent(
+      new KeyboardEvent('keyup', {
+        bubbles: true,
+        cancelable: true,
+        key: lastChar,
+        keyCode: charCode,
+        which: charCode
+      })
+    );
 
-    return `Připraveno: ${r.code} / ${r.amount} ${r.currency}. Vyber přesný produkt a potvrď Přidat.`;
+    return `Předvyplněno: ${r.code} / ${r.amount} ${r.currency}. Klikni na produkt v našeptávači a potvrď Přidat.`;
   } catch (e) {
     return { giftError: e.message || String(e) };
   }

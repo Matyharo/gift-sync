@@ -13,7 +13,6 @@ let shops = { cz: [...DEFAULT_SHOPS.cz], sk: [...DEFAULT_SHOPS.sk] };
 let history = [];
 let report = null;
 let allItems = [];
-let selected = null;
 let kindFilter = null;
 let activeTabInfo = null;
 let busy = false;
@@ -72,12 +71,6 @@ function matchHostSide(hostname) {
   if (shops.sk.map(normalizeHost).includes(bare)) return 'sk';
   return null;
 }
-
-const itemId = item => {
-  if (!item) return '';
-  const r = item.source ?? item.target;
-  return `${item.kind}:${r?.id ?? ''}:${r?.priority ?? ''}:${r?.code ?? ''}:${r?.amount ?? ''}:${r?.currency ?? ''}`;
-};
 
 async function save() {
   await chrome.storage.local.set({ giftSyncV2: { state, levels, shops, history } });
@@ -163,46 +156,6 @@ function shopStatus(s) {
   return { label: 'Aktuální', cls: 'badge ok' };
 }
 
-function select(item) {
-  selected = item;
-  renderDiffList();
-  renderSelection();
-}
-
-function renderSelection() {
-  const selEl = $('selection');
-  const hintEl = $('selection-hint');
-  if (!selected) {
-    selEl.textContent = 'Vyber položku v seznamu rozdílů níže.';
-    hintEl.hidden = true;
-  } else {
-    const code = selected.source?.code ?? selected.target?.code ?? '';
-    if (selected.kind === 'Chybí') {
-      selEl.textContent = `Chybí v cíli · ${code}: přidat ${fmt(selected.source)}`;
-      hintEl.hidden = true;
-    } else if (selected.kind === 'Rozdíl') {
-      selEl.textContent = `Rozdíl · ${code}: v cíli ${fmt(selected.target)} → má být ${fmt(selected.source)}`;
-      hintEl.textContent = 'Nejprve předvyplň a ulož správný dárek, poté e-shop znovu načti a odstraň původní záznam.';
-      hintEl.hidden = false;
-    } else if (selected.kind === 'Navíc' || selected.kind === 'Navíc · Duplicita') {
-      selEl.textContent = `${selected.kind} · ${code}: v cíli ${fmt(selected.target)}`;
-      hintEl.hidden = true;
-    } else if (selected.kind === 'Duplicita') {
-      selEl.textContent = `Duplicita v cíli · ${code}: ${fmt(selected.target)}`;
-      hintEl.hidden = true;
-    } else {
-      const reason = selected.source?.reason || selected.target?.reason || 'Vyžaduje ruční kontrolu.';
-      selEl.textContent = `Nejasné · ${code}: ${reason}`;
-      hintEl.hidden = true;
-    }
-  }
-
-  const [a, b] = route();
-  const valid = ready && !busy && fresh(state[a]) && fresh(state[b]);
-  $('add').disabled = !(valid && selected?.source && ['Chybí', 'Rozdíl'].includes(selected.kind));
-  $('remove').disabled = !(valid && selected?.target && ['Navíc', 'Navíc · Duplicita', 'Duplicita'].includes(selected.kind));
-}
-
 function kindBadgeClass(kind) {
   if (kind === 'Chybí') return 'badge warn';
   if (kind === 'Rozdíl') return 'badge info';
@@ -224,8 +177,9 @@ function renderDiffList() {
   diffEl.replaceChildren();
   if (!report) return;
 
+  const [a, b] = route();
+  const canAct = ready && !busy && fresh(state[a]) && fresh(state[b]);
   const q = $('search').value.trim().toLowerCase();
-  const selKey = itemId(selected);
   let shown = 0;
 
   for (const item of allItems) {
@@ -233,8 +187,7 @@ function renderDiffList() {
     const r = item.source ?? item.target;
     if (q && !(r.code + ' ' + r.name).toLowerCase().includes(q)) continue;
     shown++;
-    const isSelected = Boolean(selKey && itemId(item) === selKey);
-    const el = text('div', '', isSelected ? 'diffrow selected' : 'diffrow');
+    const el = text('div', '', 'diffrow');
     const d = text('div', '', 'diff-body');
     const top = text('div', '', 'diff-top');
     top.append(text('span', item.kind, kindBadgeClass(item.kind)), text('span', r.code, 'diff-code'));
@@ -257,10 +210,25 @@ function renderDiffList() {
         )
       );
     }
-    const btn = text('button', isSelected ? 'Vybráno' : 'Vybrat');
-    btn.type = 'button';
-    btn.onclick = () => { if (!busy) select(item); };
-    el.append(d, btn);
+
+    el.append(d);
+
+    if (item.source && ['Chybí', 'Rozdíl'].includes(item.kind)) {
+      const btn = text('button', item.kind === 'Chybí' ? '+ Přidat' : 'Opravit', 'primary');
+      btn.type = 'button';
+      btn.disabled = !canAct;
+      btn.title = canAct ? 'Předvyplnit dárek v administraci Shoptetu' : 'Pro akci načti oba e-shopy znovu (data nesmí být z importu ani starší než 30 min).';
+      btn.onclick = () => run(() => action('add', item), 'Otevírám formulář pro přidání dárku…');
+      el.append(btn);
+    } else if (item.target && ['Navíc', 'Navíc · Duplicita', 'Duplicita'].includes(item.kind)) {
+      const btn = text('button', 'Smazat', 'danger');
+      btn.type = 'button';
+      btn.disabled = !canAct;
+      btn.title = canAct ? 'Otevřít potvrzení smazání v Shoptetu' : 'Pro akci načti oba e-shopy znovu (data nesmí být z importu ani starší než 30 min).';
+      btn.onclick = () => run(() => action('remove', item), 'Otevírám potvrzení odstranění…');
+      el.append(btn);
+    }
+
     diffEl.append(el);
   }
 
@@ -420,7 +388,6 @@ function render() {
       btn.append(left, text('span', '→', 'summary-arrow'));
       btn.onclick = () => {
         $('direction').value = dir;
-        selected = null;
         kindFilter = null;
         view('sync');
         render();
@@ -557,7 +524,6 @@ function render() {
 
   $('backup').disabled = !Object.keys(state).length;
   $('restore').disabled = !history.some(h => h.kind === 'order' && h.before);
-  renderSelection();
 }
 
 async function run(fn, loadingText = 'Zpracovávám…') {
@@ -566,7 +532,7 @@ async function run(fn, loadingText = 'Zpracovávám…') {
   if (loadingText) msg(loadingText, 'loading');
   render();
   const controls = document.querySelectorAll(
-    'nav button,#direction,#search,#scan,#scan-cz,#scan-sk,#import,#addlevel,#savelevels,#savelevels-json,#resetlevels,#saveshops,#clear,#restore,#backup'
+    'nav button,#direction,#search,#scan,#scan-cz,#scan-sk,#sync-rescan,#import,#addlevel,#savelevels,#savelevels-json,#resetlevels,#saveshops,#clear,#restore,#backup'
   );
   for (const e of controls) e.disabled = true;
   try {
@@ -659,12 +625,12 @@ async function scanShop(assignSide = null) {
   }
   state[r.side] = r;
   verify(r);
-  selected = null;
   await save();
   msg(`Načteno: ${shopName(r.side)} (${r.rows.length} záznamů).`, 'ok');
 }
 
 $('scan').onclick = () => run(() => scanShop(null), 'Načítám seznam dárků…');
+$('sync-rescan').onclick = () => run(() => scanShop(null), 'Znovu načítám otevřený e-shop…');
 $('scan-cz').onclick = () => run(() => scanShop('cz'), 'Načítám e-shop jako CZ…');
 $('scan-sk').onclick = () => run(() => scanShop('sk'), 'Načítám e-shop jako SK…');
 
@@ -708,10 +674,9 @@ $('order').onclick = () => run(async () => {
   msg(resultMsg, 'ok');
 }, 'Připravuji pořadí v administraci…');
 
-async function action(mode) {
+async function action(mode, item) {
   const [a, b] = route();
-  if (!fresh(state[a]) || !selected) throw Error('Načti aktuální data a vyber změnu.');
-  const item = selected;
+  if (!fresh(state[a]) || !item) throw Error('Načti aktuální data.');
   const r = mode === 'add' ? item.source : item.target;
   if (!r || !(mode === 'add' ? ['Chybí', 'Rozdíl'] : ['Navíc', 'Navíc · Duplicita', 'Duplicita']).includes(item.kind)) {
     throw Error('Neplatná operace.');
@@ -734,7 +699,7 @@ async function action(mode) {
       ['Hodnota objednávky', fmt(r)]
     ],
     note: mode === 'add'
-      ? 'Vyber přesný produkt z našeptávače a potvrď přidání v Shoptetu.'
+      ? 'V Shoptetu pak klikni na produkt v rozbaleném našeptávači a potvrď Přidat.'
       : 'Dárek nebude odstraněn, dokud smazání nepotvrdíš v Shoptetu.',
     accept: mode === 'add' ? 'Předvyplnit formulář' : 'Otevřít potvrzení',
     danger: mode === 'remove'
@@ -767,11 +732,7 @@ async function action(mode) {
   );
   await save();
   msg(resultMsg, 'ok');
-  selected = null;
 }
-
-$('add').onclick = () => run(() => action('add'), 'Otevírám formulář pro přidání dárku…');
-$('remove').onclick = () => run(() => action('remove'), 'Otevírám potvrzení odstranění…');
 
 $('restore').onclick = () => run(async () => {
   const h = history.slice().reverse().find(x => x.kind === 'order' && x.before);
@@ -864,7 +825,6 @@ $('import').onchange = () => run(async () => {
     }
 
     state = { ...state, ...next };
-    selected = null;
     await save();
     msg(`Importováno (${sides.map(s => s.toUpperCase()).join(', ')}) pouze pro porovnání. Pro změny načti živá data.`, 'info');
   } finally {
@@ -893,7 +853,6 @@ $('savelevels').onclick = () => run(async () => {
     parsed[czkNum] = eurNum;
   }
   levels = C.validateLevels(parsed);
-  selected = null;
   renderLevelsEditor();
   await save();
   msg('Cenové hladiny uloženy.', 'ok');
@@ -907,7 +866,6 @@ $('savelevels-json').onclick = () => run(async () => {
     throw Error('Neplatný formát JSON v cenových hladinách.');
   }
   levels = C.validateLevels(parsed);
-  selected = null;
   renderLevelsEditor();
   await save();
   msg('Cenové hladiny uloženy z JSONu.', 'ok');
@@ -951,7 +909,6 @@ $('clear').onclick = () => run(async () => {
   history = [];
   levels = { ...C.levels };
   shops = { cz: [...DEFAULT_SHOPS.cz], sk: [...DEFAULT_SHOPS.sk] };
-  selected = null;
   kindFilter = null;
   renderLevelsEditor();
   renderShopsEditor();
@@ -960,7 +917,7 @@ $('clear').onclick = () => run(async () => {
 }, '');
 
 $('message-close').onclick = () => msg('');
-$('direction').onchange = () => { selected = null; kindFilter = null; render(); };
+$('direction').onchange = () => { kindFilter = null; render(); };
 $('search').oninput = () => { renderDiffList(); };
 for (const b of document.querySelectorAll('nav button')) {
   b.onclick = () => view(b.dataset.view);

@@ -172,6 +172,20 @@ p {
   margin-bottom: 12px;
 }
 
+.sync-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.compact-btn {
+  flex: none;
+  padding: 6px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .sectionhead p {
   margin: 2px 0 0;
 }
