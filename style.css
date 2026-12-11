@@ -2,17 +2,21 @@
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
   width: 580px;
-  max-width: 100vw;
   height: 590px;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
   background: #f4f7fa;
   color: #132a3a;
   font: 13px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Header & Navigation */
@@ -122,8 +126,11 @@ nav button[aria-selected="true"] {
 main {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   overflow-y: auto;
-  padding: 16px 18px;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  padding: 14px 16px;
   scrollbar-width: thin;
   scrollbar-color: #b7c8d6 transparent;
 }
@@ -190,19 +197,24 @@ p {
   margin: 2px 0 0;
 }
 
-/* Feedback banner */
+/* Feedback banner (floating toast so layout never jumps) */
 #message-wrap {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 42px;
+  z-index: 20;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
   background: #e7f4fa;
-  border: 1px solid #b3ddf0;
+  border: 1px solid #9fd0e8;
   color: #0d5474;
   border-radius: 10px;
   padding: 9px 10px 9px 12px;
-  margin-bottom: 12px;
   font-weight: 600;
+  box-shadow: 0 6px 20px rgba(15, 41, 58, 0.16);
 }
 
 #message-wrap.ok {
@@ -496,8 +508,13 @@ summary:focus-visible {
 
 .controls-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+.controls-row > label,
+.sync-head > div {
+  min-width: 0;
 }
 
 label {
@@ -544,12 +561,13 @@ textarea {
 /* Stats grid (clickable filter chips) */
 .stats {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   margin: 10px 0;
 }
 
 .stat {
+  min-width: 0;
   text-align: left;
   background: #fff;
   border: 1px solid #d8e2ea;

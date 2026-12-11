@@ -84,7 +84,7 @@ async function detectActiveTab() {
       return activeTabInfo;
     }
     const u = new URL(t.url);
-    const isGiftPage = u.protocol === 'https:' && u.pathname === '/admin/darky-k-objednavce/';
+    const isGiftPage = u.protocol === 'https:' && u.pathname.replace(/\/+$/, '') === '/admin/darky-k-objednavce';
     activeTabInfo = {
       tabId: t.id,
       isGiftPage,
@@ -354,8 +354,7 @@ function render() {
   // Summary cards on Overview (clickable to jump to Sync)
   $('summary').replaceChildren();
   const routes = [
-    ['eur', `CZK → EUR (${shopName('cz')})`, 'cz', 'cz', 'CZK', 'EUR'],
-    ['czk', `EUR → CZK (${shopName('cz')})`, 'cz', 'cz', 'EUR', 'CZK'],
+    ['eur', `CZK ↔ EUR (${shopName('cz')})`, 'cz', 'cz', 'CZK', 'EUR'],
     ['sk', `CZ EUR → SK EUR (${shopName('sk')})`, 'cz', 'sk', 'EUR', 'EUR']
   ];
   for (const [dir, label, x, y, f, t] of routes) {
